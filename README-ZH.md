@@ -15,6 +15,7 @@
 - [Python 机器学习](#python-机器学习)
   - [最小二乘法](#最小二乘法)
   - [神经网络实现最小二乘法](#神经网络实现最小二乘法)
+  - [SGD（Batch GD vs 随机梯度）](#sgdbatch-gd-vs-随机梯度)
   - [非线性拟合](#非线性拟合)
   - [极坐标分类](#极坐标分类)
   - [MNIST 手写数字识别](#mnist-手写数字识别)
@@ -28,7 +29,7 @@
   - [Flappy Bird DQN](#flappy-bird-dqn)
   - [GRPO 最小示例](#grpo-最小示例)
   - [DQN vs GRPO —— 同一 RL 核心，不同的假设](#dqn-vs-grpo--同一-rl-核心不同的假设)
-  - [SGD](#sgd)
+  - [SGD 在 3D 损失曲面上](#sgd-在-3d-损失曲面上)
   - [带注意力的 CNN](#带注意力的-cnn)
   - [LSTM 文本生成](#lstm-文本生成)
   - [Seq2Seq 数字翻译器](#seq2seq-数字翻译器)
@@ -125,6 +126,39 @@ for epoch in range(1000):
 ```
 
 > **补充**：训练完成后 `model.linear.weight` 应趋近于 2，`model.linear.bias` 应趋近于 1。这是理解"神经网络就是可学习参数的函数逼近器"最简洁的例子。
+
+---
+
+## SGD（Batch GD vs 随机梯度）
+
+最小二乘用正规方程一步算出 `(w*, b*)`。
+神经网络用 `optimizer.step()` 一步步走到同一个谷底。
+这里把"下山"拆开看——以及 **Stochastic** 为什么会抖动：
+
+- **Batch GD**：每步用全部样本算梯度 → 轨迹平滑，落在正规方程的星标上
+- **SGD**：每步随机抽 1 个样本算梯度 → 轨迹抖动，但仍朝谷底走
+
+![](./sgd_vs_batch_gd.gif)
+
+```python
+# 和最小二乘同一批数据：y = 2x + 1 + 噪声
+# 同一个终点：正规方程算出的 (w*, b*)
+
+def grad_wb(w, b, x_batch, y_batch):
+    err = w * x_batch + b - y_batch
+    return 2 * (err * x_batch).mean(), 2 * err.mean()
+
+# Batch GD —— 每步用全部数据
+gw, gb = grad_wb(w, b, x_all, y_all)
+w -= lr * gw; b -= lr * gb
+
+# SGD —— 每步只用 1 个随机样本（这才是 Stochastic 的含义）
+i = np.random.randint(0, N)
+gw, gb = grad_wb(w, b, x_all[i:i+1], y_all[i:i+1])
+w -= lr * gw; b -= lr * gb
+```
+
+运行：`python sgd_vs_batch_gd.py` → 生成 `sgd_vs_batch_gd.gif` / `.png`。
 
 ---
 
@@ -969,9 +1003,10 @@ DQN 学的是**每个动作在每个状态下有多好**，然后贪心地选；
 
 ---
 
-## SGD
+## SGD 在 3D 损失曲面上
 
-把 SGD 的优化轨迹画在一个 3D 损失曲面 `sin(x)cos(y) + 0.1(x² + y²)` 上。
+和上一节同一套"下山"直觉，换到更弯的曲面
+`sin(x)cos(y) + 0.1(x² + y²)` 上看优化器的 3D 轨迹。
 
 ![](./deep_learning_basic_funcs/sgd_visualization_animation.gif)
 
